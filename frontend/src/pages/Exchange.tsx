@@ -7,6 +7,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 import { fetchExchange, fetchExchangeQrImage, verifyExchange } from "@/api/exchanges";
 import { Button } from "@/components/ui/button";
+import { ContactPhone } from "@/components/ContactPhone";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -96,6 +97,12 @@ export default function ExchangePage() {
         <QrCode className="h-6 w-6 text-primary" />
         {exchange.listing_title}
       </h1>
+      {exchange.other_participant_phone && (
+        <p className="mb-4 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+          {t("contact.otherPhone")}
+          <ContactPhone phone={exchange.other_participant_phone} />
+        </p>
+      )}
 
       {exchange.role === "owner" ? (
         <>

@@ -14,10 +14,11 @@ interface ListingGridProps {
   /** Base filters (e.g. owner + status). Pagination is handled internally. */
   filters: ListingFilters;
   emptyText: string;
+  emptyAction?: React.ReactNode;
 }
 
 /** A self-contained, paginated grid of listings — used by the profile tabs. */
-export function ListingGrid({ filters, emptyText }: ListingGridProps) {
+export function ListingGrid({ filters, emptyText, emptyAction }: ListingGridProps) {
   const { t } = useTranslation();
   const [items, setItems] = useState<ListingSummary[]>([]);
   const [page, setPage] = useState(1);
@@ -69,9 +70,10 @@ export function ListingGrid({ filters, emptyText }: ListingGridProps) {
 
   if (items.length === 0) {
     return (
-      <p className="rounded-xl border border-dashed border-border p-10 text-center text-muted-foreground">
-        {emptyText}
-      </p>
+      <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-border p-10 text-center text-muted-foreground">
+        <p>{emptyText}</p>
+        {emptyAction}
+      </div>
     );
   }
 

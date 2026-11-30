@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import "@/lib/leafletIcons";
+import { DEFAULT_MAP_CENTER } from "@/lib/mapDefaults";
 import type { ListingSummary } from "@/types";
 
 interface MapViewProps {
@@ -51,10 +52,8 @@ function FitToListings({ listings }: { listings: ListingSummary[] }) {
 
 export function MapView({ listings, center }: MapViewProps) {
   const { t } = useTranslation();
-  const defaultCenter: [number, number] = center ?? [
-    listings[0]?.latitude ?? 51.169,
-    listings[0]?.longitude ?? 71.449,
-  ];
+  const defaultCenter: [number, number] =
+    center ?? (listings[0] ? [listings[0].latitude, listings[0].longitude] : DEFAULT_MAP_CENTER);
 
   return (
     <div className="overflow-hidden rounded-xl border border-border shadow-soft">

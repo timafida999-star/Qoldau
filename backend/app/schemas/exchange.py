@@ -28,3 +28,5 @@ class ExchangeOut(BaseModel):
     # recipient's camera fails. Only ever populated for the owner: giving it to
     # the recipient would let them complete the exchange without meeting.
     qr_code: Optional[str] = None
+    # Shared only while the reservation is accepted; see utils/contacts.py.
+    other_participant_phone: Optional[str] = None

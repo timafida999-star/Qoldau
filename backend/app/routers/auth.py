@@ -23,6 +23,7 @@ def register(request: Request, payload: UserCreate, db: Session = Depends(get_db
         email=payload.email,
         hashed_password=hash_password(payload.password),
         full_name=payload.full_name,
+        phone=payload.phone or None,
     )
     db.add(user)
     db.commit()

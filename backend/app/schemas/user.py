@@ -17,6 +17,7 @@ class UserCreate(BaseModel):
     email: Email
     password: NewPassword
     full_name: FullName
+    phone: Optional[Phone] = None
 
 
 class UserUpdate(BaseModel):

@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
 import { apiErrorMessage } from "@/lib/apiError";
+import { returnPath } from "@/lib/redirect";
 
 type LoginForm = { email: string; password: string };
 
@@ -37,7 +38,7 @@ export default function LoginPage() {
     setServerError(null);
     try {
       await login(values);
-      navigate("/");
+      navigate(returnPath(location.state), { replace: true });
     } catch (err: any) {
       if (err?.response?.status === 429) {
         setServerError(t("errors.tooManyRequests"));
@@ -78,7 +79,7 @@ export default function LoginPage() {
           </form>
           <p className="mt-6 text-center text-sm text-muted-foreground">
             {t("auth.noAccount")}{" "}
-            <Link to="/register" className="font-medium text-primary hover:underline">
+            <Link to="/register" state={location.state} className="font-medium text-primary hover:underline">
               {t("auth.registerSubmit")}
             </Link>
           </p>
