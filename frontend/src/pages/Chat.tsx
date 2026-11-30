@@ -4,6 +4,7 @@ import { Loader2, Send, WifiOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { fetchChat, fetchMessages } from "@/api/chat";
+import { ContactPhone } from "@/components/ContactPhone";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/useAuth";
@@ -46,9 +47,9 @@ export default function ChatPage() {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const expireSession = useCallback(() => {
-    navigate("/login", { replace: true, state: { sessionExpired: true } });
+    navigate("/login", { replace: true, state: { sessionExpired: true, from: { pathname: `/chats/${chatId}` } } });
     logout();
-  }, [navigate, logout]);
+  }, [navigate, logout, chatId]);
 
   // The socket opens only after the REST calls confirmed the chat and the
   // participant, so access errors surface once, with the right message.
@@ -163,6 +164,7 @@ export default function ChatPage() {
         <div className="min-w-0">
           <h1 className="truncate font-semibold">{chatInfo.other_participant.full_name}</h1>
           <p className="line-clamp-2 break-words text-sm text-muted-foreground">{t("chat.about", { title: chatInfo.listing_title })}</p>
+          {chatInfo.other_participant_phone && <ContactPhone phone={chatInfo.other_participant_phone} />}
         </div>
         <span
           role="status"

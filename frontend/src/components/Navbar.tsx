@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Gift, Inbox, LogOut, Menu, PlusCircle, ShieldAlert, User as UserIcon, X } from "lucide-react";
+import { Gift, Inbox, LogOut, Menu, Plus, PlusCircle, ShieldAlert, User as UserIcon, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
@@ -43,12 +43,12 @@ export function Navbar() {
 
         {/* Desktop */}
         <div className="hidden items-center gap-3 md:flex">
+          <Button size="sm" className="rounded-full px-5 font-semibold" onClick={() => navigate("/listings/new")}>
+            <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+            {t("nav.giveItem")}
+          </Button>
           {user ? (
             <>
-              <Button variant="ghost" size="sm" onClick={() => navigate("/listings/new")}>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                {t("nav.giveItem")}
-              </Button>
               <Button variant="ghost" size="sm" onClick={() => navigate("/reservations")}>
                 <Inbox className="mr-2 h-4 w-4" />
                 {t("nav.reservations")}
@@ -78,15 +78,23 @@ export function Navbar() {
               <Button variant="ghost" size="sm" onClick={() => navigate("/login")}>
                 {t("nav.login")}
               </Button>
-              <Button size="sm" onClick={() => navigate("/register")}>
+              <Button variant="outline" size="sm" onClick={() => navigate("/register")}>
                 {t("nav.signup")}
               </Button>
             </>
           )}
         </div>
 
-        {/* Mobile: keep the bell visible, everything else folds into the menu */}
+        {/* Mobile: the give-away button and the bell stay visible, everything else folds into the menu */}
         <div className="flex items-center gap-1 md:hidden">
+          <Button
+            size="sm"
+            className="h-9 gap-1 rounded-full px-3 font-semibold"
+            onClick={() => go("/listings/new")}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span className="sr-only min-[360px]:not-sr-only">{t("nav.giveShort")}</span>
+          </Button>
           {user && <NotificationBell />}
           <Button
             variant="ghost"
@@ -141,7 +149,7 @@ export function Navbar() {
                 <Button variant="ghost" className="justify-start" onClick={() => go("/login")}>
                   {t("nav.login")}
                 </Button>
-                <Button className="justify-start" onClick={() => go("/register")}>
+                <Button variant="outline" className="justify-start" onClick={() => go("/register")}>
                   {t("nav.signup")}
                 </Button>
               </>

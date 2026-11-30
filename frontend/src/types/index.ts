@@ -30,6 +30,7 @@ export interface RegisterInput {
   email: string;
   password: string;
   full_name: string;
+  phone?: string;
 }
 
 export interface LoginInput {
@@ -142,6 +143,8 @@ export interface ChatInfo {
   reservation_id: string;
   listing_title: string;
   other_participant: PublicUser;
+  /** Present only while the reservation is accepted and the other side has a phone. */
+  other_participant_phone?: string | null;
   created_at: string;
 }
 
@@ -160,6 +163,8 @@ export interface Exchange {
   role: "owner" | "requester";
   /** Confirmation code as text; present only when the viewer is the owner. */
   qr_code?: string | null;
+  /** Present only while the reservation is accepted and the other side has a phone. */
+  other_participant_phone?: string | null;
 }
 
 export interface Review {

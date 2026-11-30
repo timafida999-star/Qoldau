@@ -12,7 +12,8 @@
     "logout": "Log out",
     "login": "Log in",
     "signup": "Sign up",
-    "menu": "Menu"
+    "menu": "Menu",
+    "giveShort": "Give"
   },
   "errors": {
     "tooManyRequests": "Too many attempts. Please wait a minute and try again.",
@@ -57,7 +58,8 @@
     "shortPassword": "Password must be at least 8 characters",
     "enterPassword": "Enter your password",
     "enterFullName": "Enter your full name",
-    "sessionExpired": "Your session has expired. Please log in again."
+    "sessionExpired": "Your session has expired. Please log in again.",
+    "phoneOptional": "Phone (optional)"
   },
   "home": {
     "title": "Find something useful nearby",
@@ -75,7 +77,8 @@
     "nearMe": "Near me",
     "radiusOption": "{{km}} km",
     "geoDenied": "Location access was denied. Allow it in the browser to use this filter.",
-    "distanceAway": "~{{km}} km"
+    "distanceAway": "~{{km}} km",
+    "findItem": "Find an item"
   },
   "notifications": {
     "title": "Notifications",
@@ -138,7 +141,14 @@
     "publish": "Publish listing",
     "clickMap": "Click the map to set the meeting location.",
     "shortTitle": "Title must be at least 3 characters",
-    "shortDescription": "Description must be at least 10 characters"
+    "shortDescription": "Description must be at least 10 characters",
+    "photosHint": "At least one photo is required. JPEG, PNG or WEBP, up to 5 MB each.",
+    "photosRequired": "Add at least one photo of the item.",
+    "photoTooLarge": "{{name}} is larger than 5 MB.",
+    "photoWrongType": "{{name}} is not a JPEG, PNG or WEBP image.",
+    "photoUploadFailed": "Could not upload the photos, so the listing was not published. Please try again.",
+    "keepOnePhoto": "A listing must keep at least one photo. Add a new one first if you want to replace it.",
+    "removePhoto": "Remove photo"
   },
   "reservations": {
     "title": "My reservations",
@@ -234,7 +244,7 @@
     "editProfile": "Edit profile",
     "fullName": "Full name",
     "phone": "Phone",
-    "phonePlaceholder": "+7 700 000 0000",
+    "phonePlaceholder": "+7 700 000 00 00",
     "bio": "Bio",
     "bioPlaceholder": "Tell others a bit about yourself",
     "updated": "Profile updated.",
@@ -300,5 +310,11 @@
   "targetType": {
     "listing": "listing",
     "user": "user"
+  },
+  "contact": {
+    "phoneHint": "Only the person you agree a handoff with will see it, once the reservation is accepted.",
+    "invalidPhone": "Enter the full number: +7 and 10 digits.",
+    "otherPhone": "Their phone:",
+    "callAria": "Call {{phone}}"
   }
 }

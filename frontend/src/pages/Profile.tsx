@@ -1,24 +1,26 @@
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { useParams } from "react-router-dom";
-import { Star, Upload } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
+import { Plus, Star, Upload } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { API_BASE_URL } from "@/api/client";
 import { getUser, updateMe, uploadAvatar } from "@/api/users";
 import { fetchUserReviews } from "@/api/reviews";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ListingGrid } from "@/components/ListingGrid";
+import { PhoneInput } from "@/components/PhoneInput";
 import { ReportModal } from "@/components/ReportModal";
 import { StarRating } from "@/components/StarRating";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/useAuth";
 import type { PublicUser, Review } from "@/types";
+import { formatPhoneInput, isCompletePhone } from "@/utils/phone";
 
 type ProfileForm = { full_name: string; phone?: string; bio?: string };
 
@@ -34,7 +36,11 @@ export default function ProfilePage() {
 
   const profileSchema = z.object({
     full_name: z.string().trim().min(2, t("profile.enterFullName")).max(100),
-    phone: z.string().max(32).optional(),
+    phone: z
+      .string()
+      .max(32)
+      .optional()
+      .refine((value) => !value || isCompletePhone(value), t("contact.invalidPhone")),
     bio: z.string().max(500).optional(),
   });
 
@@ -71,7 +77,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (isOwnProfile && viewer) {
-      reset({ full_name: viewer.full_name, phone: viewer.phone ?? "", bio: viewer.bio ?? "" });
+      reset({ full_name: viewer.full_name, phone: viewer.phone ? formatPhoneInput(viewer.phone) : "", bio: viewer.bio ?? "" });
     }
   }, [isOwnProfile, viewer, reset]);
 
@@ -154,7 +160,9 @@ export default function ProfilePage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="phone">{t("profile.phone")}</Label>
-                <Input id="phone" maxLength={32} placeholder={t("profile.phonePlaceholder")} {...register("phone")} />
+                <PhoneInput id="phone" placeholder={t("profile.phonePlaceholder")} aria-describedby="phone-hint" {...register("phone")} />
+                <p id="phone-hint" className="text-xs text-muted-foreground">{t("contact.phoneHint")}</p>
+                {errors.phone && <p className="text-sm text-destructive">{errors.phone.message}</p>}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="bio">{t("profile.bio")}</Label>
@@ -192,6 +200,14 @@ export default function ProfilePage() {
           <ListingGrid
             filters={{ owner: profile.id, status: "available" }}
             emptyText={t("profile.noListings")}
+            emptyAction={
+              isOwnProfile && (
+                <Link to="/listings/new" className={buttonVariants({ size: "sm" })}>
+                  <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  {t("nav.giveItem")}
+                </Link>
+              )
+            }
           />
         )}
 
