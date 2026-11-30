@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -26,4 +27,5 @@ class ChatOut(BaseModel):
     reservation_id: uuid.UUID
     listing_title: str
     other_participant: UserPublic
+    other_participant_phone: Optional[str] = None
     created_at: datetime

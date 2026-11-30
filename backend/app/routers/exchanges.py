@@ -12,6 +12,7 @@ from app.models.notification import NotificationType
 from app.models.reservation import ReservationStatus
 from app.models.user import User
 from app.schemas.exchange import ExchangeOut, ExchangeVerifyRequest
+from app.utils.contacts import counterpart_phone
 from app.utils.notifications import notify
 from app.utils.qr import generate_qr_png
 
@@ -40,6 +41,7 @@ def to_exchange_out(exchange: Exchange, viewer: User) -> ExchangeOut:
         requester_id=exchange.reservation.requester_id,
         role=role,
         qr_code=str(exchange.qr_uuid) if role == "owner" else None,
+        other_participant_phone=counterpart_phone(exchange.reservation, viewer.id),
     )
 
 

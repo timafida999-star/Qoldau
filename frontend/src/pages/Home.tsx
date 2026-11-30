@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Gift, LayoutGrid, Loader2, Map as MapIcon, Navigation, Search } from "lucide-react";
+import { Gift, LayoutGrid, Loader2, Map as MapIcon, Navigation, Plus, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
@@ -10,7 +10,6 @@ import { MapView } from "@/components/MapView";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import type { Category, ListingStatus, ListingSummary } from "@/types";
 import { CATEGORY_VALUES, STATUS_VALUES } from "@/utils/listingOptions";
@@ -20,7 +19,6 @@ type ViewMode = "grid" | "map";
 const PAGE_SIZE = 12;
 
 export default function HomePage() {
-  const { user } = useAuth();
   const { t } = useTranslation();
 
   const [listings, setListings] = useState<ListingSummary[]>([]);
@@ -142,15 +140,25 @@ export default function HomePage() {
             />
           </div>
 
-          {!user && (
-            <Link to="/register" className={cn(buttonVariants({ size: "lg" }), "mt-6")}>
-              {t("home.getStarted")}
+          <div className="mt-6 flex w-full max-w-xl flex-col gap-3 sm:w-auto sm:flex-row sm:justify-center">
+            <Link to="/listings/new" className={cn(buttonVariants({ size: "lg" }), "gap-2 rounded-full font-semibold")}>
+              <Plus className="h-5 w-5" aria-hidden="true" />
+              {t("nav.giveItem")}
             </Link>
-          )}
+            <Button
+              variant="outline"
+              size="lg"
+              className="gap-2 rounded-full"
+              onClick={() => document.getElementById("listings")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            >
+              <Search className="h-5 w-5" aria-hidden="true" />
+              {t("home.findItem")}
+            </Button>
+          </div>
         </div>
       </section>
 
-      <div className="container py-10">
+      <div id="listings" className="container scroll-mt-20 py-10">
         <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap gap-3">
             <Select value={category} onChange={(e) => setCategory(e.target.value as Category | "all")} className="w-44">
@@ -225,8 +233,12 @@ export default function HomePage() {
             ))}
           </div>
         ) : !hasListings ? (
-          <div className="rounded-xl border border-dashed border-border p-16 text-center text-muted-foreground">
-            {t("home.empty")}
+          <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-border p-10 text-center text-muted-foreground sm:p-16">
+            <p>{t("home.empty")}</p>
+            <Link to="/listings/new" className={cn(buttonVariants(), "gap-2")}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t("nav.giveItem")}
+            </Link>
           </div>
         ) : view === "grid" ? (
           <>

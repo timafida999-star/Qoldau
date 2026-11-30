@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
@@ -6,7 +6,7 @@ import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
-import { createListing, deleteListingImage, updateListing, uploadListingImages } from "@/api/listings";
+import { createListing, deleteListing, deleteListingImage, updateListing, uploadListingImages } from "@/api/listings";
 import { API_BASE_URL } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,7 @@ import { MapPicker } from "@/components/MapPicker";
 import type { Category, Condition, Listing } from "@/types";
 import { CATEGORY_VALUES, CONDITION_VALUES } from "@/utils/listingOptions";
 import { apiErrorMessage } from "@/lib/apiError";
+import { DEFAULT_MAP_CENTER } from "@/lib/mapDefaults";
 
 type ListingFormValues = {
   title: string;
@@ -26,7 +27,9 @@ type ListingFormValues = {
   address_text?: string;
 };
 
-const DEFAULT_CENTER: [number, number] = [51.169392, 71.449074]; // Astana
+// Keep in sync with settings.max_upload_bytes and ALLOWED_FORMATS in backend/app/utils/files.py
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const ACCEPTED_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 interface ListingFormProps {
   initialListing?: Listing;
@@ -46,11 +49,18 @@ export function ListingForm({ initialListing }: ListingFormProps) {
   });
 
   const [position, setPosition] = useState<[number, number]>(
-    initialListing ? [initialListing.latitude, initialListing.longitude] : DEFAULT_CENTER
+    initialListing ? [initialListing.latitude, initialListing.longitude] : DEFAULT_MAP_CENTER
   );
   const [files, setFiles] = useState<File[]>([]);
   const [existingImages, setExistingImages] = useState(initialListing?.images ?? []);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const previews = useMemo(() => files.map((file) => URL.createObjectURL(file)), [files]);
+  useEffect(() => () => previews.forEach((url) => URL.revokeObjectURL(url)), [previews]);
+
+  const photoCount = existingImages.length + files.length;
+  const canRemoveExisting = existingImages.length > 1;
 
   const {
     register,
@@ -71,7 +81,21 @@ export function ListingForm({ initialListing }: ListingFormProps) {
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const selected = e.target.files ? Array.from(e.target.files) : [];
-    setFiles((prev) => [...prev, ...selected]);
+    e.target.value = "";
+
+    const accepted: File[] = [];
+    let problem: string | null = null;
+    for (const file of selected) {
+      if (!ACCEPTED_PHOTO_TYPES.includes(file.type)) {
+        problem = t("form.photoWrongType", { name: file.name });
+      } else if (file.size > MAX_PHOTO_BYTES) {
+        problem = t("form.photoTooLarge", { name: file.name });
+      } else {
+        accepted.push(file);
+      }
+    }
+    setPhotoError(problem);
+    setFiles((prev) => [...prev, ...accepted]);
   }
 
   function removeSelectedFile(index: number) {
@@ -79,39 +103,60 @@ export function ListingForm({ initialListing }: ListingFormProps) {
   }
 
   async function removeExistingImage(imageId: string) {
-    if (!initialListing) return;
-    await deleteListingImage(initialListing.id, imageId);
-    setExistingImages((prev) => prev.filter((img) => img.id !== imageId));
+    if (!initialListing || !canRemoveExisting) return;
+    setPhotoError(null);
+    try {
+      await deleteListingImage(initialListing.id, imageId);
+      setExistingImages((prev) => prev.filter((img) => img.id !== imageId));
+    } catch (err) {
+      setPhotoError(apiErrorMessage(err, t("common.somethingWrong")));
+    }
+  }
+
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    if (photoCount === 0) {
+      setPhotoError(t("form.photosRequired"));
+    }
+    void handleSubmit(onSubmit)(e);
   }
 
   async function onSubmit(values: ListingFormValues) {
+    if (photoCount === 0) return;
     setError(null);
+    const payload = {
+      ...values,
+      latitude: position[0],
+      longitude: position[1],
+    };
+
     try {
-      const payload = {
-        ...values,
-        latitude: position[0],
-        longitude: position[1],
-      };
-
-      let listing: Listing;
       if (isEdit && initialListing) {
-        listing = await updateListing(initialListing.id, payload);
-      } else {
-        listing = await createListing(payload);
+        const listing = await updateListing(initialListing.id, payload);
+        if (files.length > 0) {
+          await uploadListingImages(listing.id, files);
+        }
+        navigate(`/listings/${listing.id}`);
+        return;
       }
 
-      if (files.length > 0) {
+      const listing = await createListing(payload);
+      try {
         await uploadListingImages(listing.id, files);
+      } catch (uploadErr) {
+        // A listing must not stay published without its photos: roll it back
+        // so the next attempt does not leave a photo-less duplicate behind.
+        await deleteListing(listing.id).catch(() => undefined);
+        setError(apiErrorMessage(uploadErr, t("form.photoUploadFailed")));
+        return;
       }
-
       navigate(`/listings/${listing.id}`);
-    } catch (err: any) {
+    } catch (err) {
       setError(apiErrorMessage(err, t("common.somethingWrong")));
     }
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form onSubmit={submit} className="space-y-6" noValidate>
       <div className="space-y-2">
         <Label htmlFor="title">{t("form.title")}</Label>
         <Input id="title" placeholder={t("form.titlePlaceholder")} {...register("title")} />
@@ -167,16 +212,51 @@ export function ListingForm({ initialListing }: ListingFormProps) {
 
       <div className="space-y-2">
         <Label htmlFor="images">{t("form.photos")}</Label>
-        <Input id="images" type="file" accept="image/*" multiple onChange={handleFileChange} />
+        <Input
+          id="images"
+          type="file"
+          accept={ACCEPTED_PHOTO_TYPES.join(",")}
+          multiple
+          onChange={handleFileChange}
+          aria-describedby="images-hint"
+          aria-invalid={Boolean(photoError)}
+        />
+        <p id="images-hint" className="text-xs text-muted-foreground">
+          {t("form.photosHint")}
+        </p>
 
         {existingImages.length > 0 && (
           <div className="flex flex-wrap gap-3 pt-2">
             {existingImages.map((img) => (
               <div key={img.id} className="relative h-20 w-20 overflow-hidden rounded-lg border border-border">
                 <img src={`${API_BASE_URL}${img.image_url}`} alt="" className="h-full w-full object-contain" />
+                {canRemoveExisting && (
+                  <button
+                    type="button"
+                    onClick={() => removeExistingImage(img.id)}
+                    aria-label={t("form.removePhoto")}
+                    className="absolute right-1 top-1 rounded-full bg-background/90 p-0.5 shadow-sm"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        {isEdit && existingImages.length === 1 && (
+          <p className="text-xs text-muted-foreground">{t("form.keepOnePhoto")}</p>
+        )}
+
+        {files.length > 0 && (
+          <div className="flex flex-wrap gap-3 pt-2">
+            {files.map((file, index) => (
+              <div key={`${file.name}-${index}`} className="relative h-20 w-20 overflow-hidden rounded-lg border border-border">
+                <img src={previews[index]} alt="" className="h-full w-full object-contain" />
                 <button
                   type="button"
-                  onClick={() => removeExistingImage(img.id)}
+                  onClick={() => removeSelectedFile(index)}
+                  aria-label={t("form.removePhoto")}
                   className="absolute right-1 top-1 rounded-full bg-background/90 p-0.5 shadow-sm"
                 >
                   <X className="h-3 w-3" />
@@ -186,21 +266,10 @@ export function ListingForm({ initialListing }: ListingFormProps) {
           </div>
         )}
 
-        {files.length > 0 && (
-          <div className="flex flex-wrap gap-3 pt-2">
-            {files.map((file, index) => (
-              <div key={index} className="relative h-20 w-20 overflow-hidden rounded-lg border border-border">
-                <img src={URL.createObjectURL(file)} alt="" className="h-full w-full object-contain" />
-                <button
-                  type="button"
-                  onClick={() => removeSelectedFile(index)}
-                  className="absolute right-1 top-1 rounded-full bg-background/90 p-0.5 shadow-sm"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </div>
-            ))}
-          </div>
+        {photoError && (
+          <p className="text-sm text-destructive" role="alert">
+            {photoError}
+          </p>
         )}
       </div>
 

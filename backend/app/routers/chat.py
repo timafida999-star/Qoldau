@@ -11,6 +11,7 @@ from app.models.chat import Chat, ChatMessage
 from app.models.user import User
 from app.schemas.chat import ChatMessageOut, ChatOut
 from app.schemas.user import UserPublic
+from app.utils.contacts import counterpart_phone
 from app.utils.notifications import notify_new_message
 from app.websocket.limits import MAX_MESSAGE_CHARS, message_limiter
 from app.websocket.manager import manager
@@ -55,6 +56,7 @@ def get_chat(chat_id: uuid.UUID, current_user: User = Depends(get_current_user),
         reservation_id=chat.reservation_id,
         listing_title=chat.reservation.listing.title,
         other_participant=UserPublic.model_validate(get_other_participant(chat, current_user.id)),
+        other_participant_phone=counterpart_phone(chat.reservation, current_user.id),
         created_at=chat.created_at,
     )
 
