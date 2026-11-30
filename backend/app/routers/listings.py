@@ -306,6 +306,8 @@ def delete_listing_image(
     image = db.query(ListingImage).filter(ListingImage.id == image_id, ListingImage.listing_id == listing.id).first()
     if not image:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found")
+    if len(listing.images) <= 1:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="A listing must keep at least one photo")
 
     db.delete(image)
     db.commit()
