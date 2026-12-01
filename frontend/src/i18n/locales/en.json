@@ -13,7 +13,9 @@
     "login": "Log in",
     "signup": "Sign up",
     "menu": "Menu",
-    "giveShort": "Give"
+    "giveShort": "Give",
+    "messages": "Messages",
+    "messagesUnread": "Messages: {{count}} unread"
   },
   "errors": {
     "tooManyRequests": "Too many attempts. Please wait a minute and try again.",
@@ -78,7 +80,8 @@
     "radiusOption": "{{km}} km",
     "geoDenied": "Location access was denied. Allow it in the browser to use this filter.",
     "distanceAway": "~{{km}} km",
-    "findItem": "Find an item"
+    "giveHint": "Have something you no longer need?",
+    "giveLink": "Give it away"
   },
   "notifications": {
     "title": "Notifications",
@@ -184,8 +187,18 @@
     "reconnectNow": "Reconnect now",
     "forbidden": "You are not a participant of this chat.",
     "loadError": "Could not load the chat. Check your connection and try again.",
-    "backToReservations": "Back to reservations",
-    "send": "Send"
+    "send": "Send",
+    "backToChats": "Back to messages"
+  },
+  "chats": {
+    "title": "Messages",
+    "loadError": "Could not load your messages. Check your connection and try again.",
+    "emptyTitle": "No conversations yet",
+    "emptyHint": "A chat opens when the owner accepts a reservation request.",
+    "browse": "Browse items",
+    "youWrote": "You: {{text}}",
+    "noMessages": "No messages yet",
+    "unread": "Unread"
   },
   "exchange": {
     "notFound": "Exchange not found.",

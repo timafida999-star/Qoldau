@@ -29,3 +29,15 @@ class ChatOut(BaseModel):
     other_participant: UserPublic
     other_participant_phone: Optional[str] = None
     created_at: datetime
+
+
+class ChatSummaryOut(BaseModel):
+    id: uuid.UUID
+    listing_id: uuid.UUID
+    listing_title: str
+    listing_image_url: Optional[str] = None
+    other_participant: UserPublic
+    last_message: Optional[ChatMessageOut] = None
+    unread_count: int
+    has_unread: bool
+    created_at: datetime

@@ -152,6 +152,18 @@ export interface ChatInfo {
   created_at: string;
 }
 
+export interface ChatSummary {
+  id: string;
+  listing_id: string;
+  listing_title: string;
+  listing_image_url: string | null;
+  other_participant: PublicUser;
+  last_message: ChatMessage | null;
+  unread_count: number;
+  has_unread: boolean;
+  created_at: string;
+}
+
 export type ExchangeStatus = "pending" | "completed";
 
 export interface Exchange {
