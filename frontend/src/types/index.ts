@@ -8,6 +8,10 @@ export interface User {
   rating_avg: number;
   rating_count: number;
   is_admin: boolean;
+  email_verified: boolean;
+  /** Server setting: publishing and reserving need a verified email. */
+  email_verification_required: boolean;
+  email_delivery_enabled: boolean;
   created_at: string;
 }
 

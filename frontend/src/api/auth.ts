@@ -15,3 +15,11 @@ export async function fetchMe(): Promise<User> {
   const { data } = await apiClient.get<User>("/auth/me");
   return data;
 }
+
+export async function verifyEmail(token: string): Promise<void> {
+  await apiClient.post("/auth/verify-email", { token });
+}
+
+export async function resendVerificationEmail(): Promise<void> {
+  await apiClient.post("/auth/resend-verification");
+}
