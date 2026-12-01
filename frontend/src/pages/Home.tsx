@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Gift, LayoutGrid, Loader2, Map as MapIcon, Navigation, Plus, Search } from "lucide-react";
+import { ArrowRight, Gift, LayoutGrid, Loader2, Map as MapIcon, Navigation, Plus, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
@@ -140,21 +140,13 @@ export default function HomePage() {
             />
           </div>
 
-          <div className="mt-6 flex w-full max-w-xl flex-col gap-3 sm:w-auto sm:flex-row sm:justify-center">
-            <Link to="/listings/new" className={cn(buttonVariants({ size: "lg" }), "gap-2 rounded-full font-semibold")}>
-              <Plus className="h-5 w-5" aria-hidden="true" />
-              {t("nav.giveItem")}
+          <p className="mt-5 text-sm text-muted-foreground">
+            {t("home.giveHint")}{" "}
+            <Link to="/listings/new" className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">
+              {t("home.giveLink")}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-            <Button
-              variant="outline"
-              size="lg"
-              className="gap-2 rounded-full"
-              onClick={() => document.getElementById("listings")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-            >
-              <Search className="h-5 w-5" aria-hidden="true" />
-              {t("home.findItem")}
-            </Button>
-          </div>
+          </p>
         </div>
       </section>
 

@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Loader2, Send, WifiOff } from "lucide-react";
+import { ArrowLeft, Loader2, Send, WifiOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { fetchChat, fetchMessages } from "@/api/chat";
+import { fetchChat, fetchMessages, markChatRead } from "@/api/chat";
 import { ContactPhone } from "@/components/ContactPhone";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/useAuth";
 import { useChatSocket } from "@/hooks/useChatSocket";
 import { apiErrorStatus } from "@/lib/apiError";
+import { cn } from "@/lib/utils";
 import type { ChatInfo, ChatMessage } from "@/types";
 
 // Keep in sync with MAX_MESSAGE_CHARS in backend/app/websocket/limits.py
@@ -54,9 +55,23 @@ export default function ChatPage() {
   // The socket opens only after the REST calls confirmed the chat and the
   // participant, so access errors surface once, with the right message.
   const socketChatId = chatId && loadedChatId === chatId ? chatId : undefined;
+
+  const markReadIfVisible = useCallback(() => {
+    if (socketChatId && document.visibilityState === "visible") {
+      markChatRead(socketChatId).catch(() => undefined);
+    }
+  }, [socketChatId]);
+
   const { status: socketStatus, sendMessage, reconnectNow } = useChatSocket(socketChatId, (message) => {
     setMessages((prev) => mergeMessages(prev, [message]));
+    if (message.sender_id !== user?.id) markReadIfVisible();
   });
+
+  useEffect(() => {
+    markReadIfVisible();
+    document.addEventListener("visibilitychange", markReadIfVisible);
+    return () => document.removeEventListener("visibilitychange", markReadIfVisible);
+  }, [markReadIfVisible]);
 
   useEffect(() => {
     if (!chatId) return;
@@ -144,8 +159,8 @@ export default function ChatPage() {
             {t("common.retry")}
           </Button>
         ) : (
-          <Link to="/reservations" className={buttonVariants({ variant: "outline" })}>
-            {t("chat.backToReservations")}
+          <Link to="/chats" className={buttonVariants({ variant: "outline" })}>
+            {t("chat.backToChats")}
           </Link>
         )}
       </div>
@@ -161,7 +176,14 @@ export default function ChatPage() {
   return (
     <div className="chat-screen container flex max-w-2xl flex-col py-8">
       <div className="mb-4 flex items-center justify-between gap-3 border-b border-border pb-4">
-        <div className="min-w-0">
+        <Link
+          to="/chats"
+          aria-label={t("chat.backToChats")}
+          className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "-ml-2 h-9 w-9 shrink-0 self-start")}
+        >
+          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+        </Link>
+        <div className="min-w-0 flex-1">
           <h1 className="truncate font-semibold">{chatInfo.other_participant.full_name}</h1>
           <p className="line-clamp-2 break-words text-sm text-muted-foreground">{t("chat.about", { title: chatInfo.listing_title })}</p>
           {chatInfo.other_participant_phone && <ContactPhone phone={chatInfo.other_participant_phone} />}

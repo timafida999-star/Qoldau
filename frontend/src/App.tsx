@@ -14,6 +14,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 // riding in one bundle for every visitor.
 const AdminPage = lazy(() => import("@/pages/Admin"));
 const ChatPage = lazy(() => import("@/pages/Chat"));
+const ChatsPage = lazy(() => import("@/pages/Chats"));
 const CreateListingPage = lazy(() => import("@/pages/CreateListing"));
 const EditListingPage = lazy(() => import("@/pages/EditListing"));
 const ExchangePage = lazy(() => import("@/pages/Exchange"));
@@ -76,6 +77,14 @@ export default function App() {
                 element={
                   <ProtectedRoute>
                     <ReservationsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/chats"
+                element={
+                  <ProtectedRoute>
+                    <ChatsPage />
                   </ProtectedRoute>
                 }
               />
