@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Upl
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_current_user, get_current_user_optional
+from app.auth.dependencies import get_current_user, get_current_user_optional, get_verified_user
 from app.config import settings
 from app.database.session import get_db
 from app.rate_limit import limiter
@@ -203,7 +203,7 @@ def list_listings(
 def create_listing(
     request: Request,
     payload: ListingCreate,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_verified_user),
     db: Session = Depends(get_db),
 ):
     listing = Listing(owner_id=current_user.id, **payload.model_dump())

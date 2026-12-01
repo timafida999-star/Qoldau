@@ -6,6 +6,7 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
 from app.auth.security import decode_access_token
+from app.config import settings
 from app.database.session import get_db
 from app.models.user import User
 
@@ -57,4 +58,11 @@ def get_current_user_optional(
 def get_current_admin(user: User = Depends(get_current_user)) -> User:
     if not user.is_admin:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin access required")
+    return user
+
+
+def get_verified_user(user: User = Depends(get_current_user)) -> User:
+    """Gate for actions that reach other people: publishing and reserving."""
+    if settings.email_verification_required and not user.email_verified:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Email address is not verified")
     return user
