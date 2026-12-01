@@ -2,14 +2,19 @@ import uuid
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect, status
-from sqlalchemy.orm import Session
+from sqlalchemy import case, func, or_
+from sqlalchemy.orm import Query as SAQuery, Session, selectinload
 
 from app.auth.dependencies import get_current_user
 from app.auth.security import decode_access_token
 from app.database.session import SessionLocal, get_db
 from app.models.chat import Chat, ChatMessage
+from app.models.listing import Listing
+from app.models.notification import Notification, NotificationType
+from app.models.reservation import Reservation
 from app.models.user import User
-from app.schemas.chat import ChatMessageOut, ChatOut
+from app.schemas.chat import ChatMessageOut, ChatOut, ChatSummaryOut
+from app.schemas.notification import UnreadCount
 from app.schemas.user import UserPublic
 from app.utils.contacts import counterpart_phone
 from app.utils.notifications import notify_new_message
@@ -44,6 +49,129 @@ def get_other_participant(chat: Chat, viewer_id: uuid.UUID) -> User:
     owner = chat.reservation.listing.owner
     requester = chat.reservation.requester
     return requester if viewer_id == owner.id else owner
+
+
+def chat_link(chat_id: uuid.UUID) -> str:
+    return f"/chats/{chat_id}"
+
+
+def user_chats(db: Session, user_id: uuid.UUID) -> SAQuery:
+    return (
+        db.query(Chat)
+        .join(Chat.reservation)
+        .join(Reservation.listing)
+        .filter(or_(Listing.owner_id == user_id, Reservation.requester_id == user_id))
+    )
+
+
+def unread_counts(db: Session, user_id: uuid.UUID) -> dict[uuid.UUID, int]:
+    """Messages from the other side newer than the user's read marker, per chat."""
+    is_owner = Listing.owner_id == user_id
+    last_read = case((is_owner, Chat.owner_last_read_at), else_=Chat.requester_last_read_at)
+    rows = (
+        db.query(ChatMessage.chat_id, func.count(ChatMessage.id))
+        .join(Chat, Chat.id == ChatMessage.chat_id)
+        .join(Reservation, Reservation.id == Chat.reservation_id)
+        .join(Listing, Listing.id == Reservation.listing_id)
+        .filter(
+            or_(is_owner, Reservation.requester_id == user_id),
+            ChatMessage.sender_id != user_id,
+            or_(last_read.is_(None), ChatMessage.created_at > last_read),
+        )
+        .group_by(ChatMessage.chat_id)
+        .all()
+    )
+    return {chat_id: count for chat_id, count in rows}
+
+
+def mark_read_up_to_latest(db: Session, chat: Chat, user_id: uuid.UUID) -> None:
+    latest = db.query(func.max(ChatMessage.created_at)).filter(ChatMessage.chat_id == chat.id).scalar()
+    if latest is None:
+        return
+    column = "owner_last_read_at" if user_id == chat.reservation.listing.owner_id else "requester_last_read_at"
+    current = getattr(chat, column)
+    if current is None or latest > current:
+        setattr(chat, column, latest)
+
+
+def listing_preview_url(listing: Listing) -> str | None:
+    if not listing.images:
+        return None
+    first = listing.images[0]
+    return first.thumb_url or first.image_url
+
+
+@router.get("", response_model=List[ChatSummaryOut])
+def list_chats(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    listing_path = selectinload(Chat.reservation).selectinload(Reservation.listing)
+    chats = (
+        user_chats(db, current_user.id)
+        .options(
+            listing_path.selectinload(Listing.images),
+            listing_path.selectinload(Listing.owner),
+            selectinload(Chat.reservation).selectinload(Reservation.requester),
+        )
+        .all()
+    )
+
+    last_messages: dict[uuid.UUID, ChatMessage] = {}
+    if chats:
+        rows = (
+            db.query(ChatMessage)
+            .filter(ChatMessage.chat_id.in_([chat.id for chat in chats]))
+            .distinct(ChatMessage.chat_id)
+            .order_by(ChatMessage.chat_id, ChatMessage.created_at.desc(), ChatMessage.id.desc())
+            .all()
+        )
+        last_messages = {message.chat_id: message for message in rows}
+
+    unread = unread_counts(db, current_user.id)
+
+    summaries = []
+    for chat in chats:
+        listing = chat.reservation.listing
+        last_message = last_messages.get(chat.id)
+        summaries.append(
+            ChatSummaryOut(
+                id=chat.id,
+                listing_id=listing.id,
+                listing_title=listing.title,
+                listing_image_url=listing_preview_url(listing),
+                other_participant=UserPublic.model_validate(get_other_participant(chat, current_user.id)),
+                last_message=ChatMessageOut.model_validate(last_message) if last_message else None,
+                unread_count=unread.get(chat.id, 0),
+                has_unread=unread.get(chat.id, 0) > 0,
+                created_at=chat.created_at,
+            )
+        )
+
+    summaries.sort(
+        key=lambda summary: summary.last_message.created_at if summary.last_message else summary.created_at,
+        reverse=True,
+    )
+    return summaries
+
+
+@router.get("/unread-count", response_model=UnreadCount)
+def unread_chats_count(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return UnreadCount(count=len(unread_counts(db, current_user.id)))
+
+
+@router.post("/{chat_id}/read", response_model=UnreadCount)
+def mark_chat_read(chat_id: uuid.UUID, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    chat = get_chat_or_404(chat_id, db)
+    ensure_participant(chat, current_user.id)
+
+    mark_read_up_to_latest(db, chat, current_user.id)
+    # The bell's "new message" entry for this chat is read now too.
+    db.query(Notification).filter(
+        Notification.user_id == current_user.id,
+        Notification.type == NotificationType.MESSAGE_RECEIVED,
+        Notification.link == chat_link(chat.id),
+        Notification.is_read.is_(False),
+    ).update({Notification.is_read: True}, synchronize_session=False)
+    db.commit()
+    return UnreadCount(count=len(unread_counts(db, current_user.id)))
 
 
 @router.get("/{chat_id}", response_model=ChatOut)
@@ -130,7 +258,7 @@ async def chat_websocket(websocket: WebSocket, chat_id: uuid.UUID, token: str = 
                     user_id=recipient_id,
                     actor_name=user.full_name,
                     entity_title=chat.reservation.listing.title,
-                    link=f"/chats/{chat_id}",
+                    link=chat_link(chat_id),
                 )
 
                 db.commit()
