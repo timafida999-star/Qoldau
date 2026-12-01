@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Gift, Inbox, LogOut, Menu, Plus, PlusCircle, ShieldAlert, User as UserIcon, X } from "lucide-react";
+import { Gift, Inbox, LogOut, Menu, MessageCircle, Plus, PlusCircle, ShieldAlert, User as UserIcon, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,19 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { NotificationBell } from "@/components/NotificationBell";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAuth } from "@/hooks/useAuth";
+import { useUnreadChatsCount } from "@/hooks/useUnreadChats";
+
+function CountBadge({ count }: { count: number }) {
+  if (count <= 0) return null;
+  return (
+    <span
+      aria-hidden="true"
+      className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground"
+    >
+      {count > 9 ? "9+" : count}
+    </span>
+  );
+}
 
 export function Navbar() {
   const { user, logout } = useAuth();
@@ -15,6 +28,8 @@ export function Navbar() {
   const { pathname } = useLocation();
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const unreadChats = useUnreadChatsCount(Boolean(user));
+  const messagesLabel = unreadChats > 0 ? t("nav.messagesUnread", { count: unreadChats }) : t("nav.messages");
 
   // Whatever caused the route change (menu item, a link under the panel,
   // browser back), an open mobile menu must not survive it.
@@ -42,25 +57,55 @@ export function Navbar() {
         </Link>
 
         {/* Desktop */}
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-2 lg:flex xl:gap-3">
           <Button size="sm" className="rounded-full px-5 font-semibold" onClick={() => navigate("/listings/new")}>
             <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
             {t("nav.giveItem")}
           </Button>
           {user ? (
             <>
-              <Button variant="ghost" size="sm" onClick={() => navigate("/reservations")}>
-                <Inbox className="mr-2 h-4 w-4" />
-                {t("nav.reservations")}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="relative"
+                aria-label={messagesLabel}
+                title={t("nav.messages")}
+                onClick={() => navigate("/chats")}
+              >
+                <MessageCircle className="h-4 w-4 xl:mr-2" aria-hidden="true" />
+                <span className="hidden xl:inline">{t("nav.messages")}</span>
+                <CountBadge count={unreadChats} />
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => navigate(`/profile/${user.id}`)}>
-                <UserIcon className="mr-2 h-4 w-4" />
-                {user.full_name}
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={t("nav.reservations")}
+                title={t("nav.reservations")}
+                onClick={() => navigate("/reservations")}
+              >
+                <Inbox className="h-4 w-4 xl:mr-2" aria-hidden="true" />
+                <span className="hidden xl:inline">{t("nav.reservations")}</span>
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="max-w-[11rem]"
+                title={user.full_name}
+                onClick={() => navigate(`/profile/${user.id}`)}
+              >
+                <UserIcon className="mr-2 h-4 w-4 shrink-0" />
+                <span className="truncate">{user.full_name}</span>
               </Button>
               {user.is_admin && (
-                <Button variant="ghost" size="sm" onClick={() => navigate("/admin")}>
-                  <ShieldAlert className="mr-2 h-4 w-4" />
-                  {t("nav.admin")}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={t("nav.admin")}
+                  title={t("nav.admin")}
+                  onClick={() => navigate("/admin")}
+                >
+                  <ShieldAlert className="h-4 w-4 xl:mr-2" aria-hidden="true" />
+                  <span className="hidden xl:inline">{t("nav.admin")}</span>
                 </Button>
               )}
               <NotificationBell />
@@ -85,8 +130,8 @@ export function Navbar() {
           )}
         </div>
 
-        {/* Mobile: the give-away button and the bell stay visible, everything else folds into the menu */}
-        <div className="flex items-center gap-1 md:hidden">
+        {/* Mobile: give-away, messages and the bell stay visible, everything else folds into the menu */}
+        <div className="flex items-center gap-1 lg:hidden">
           <Button
             size="sm"
             className="h-9 gap-1 rounded-full px-3 font-semibold"
@@ -95,6 +140,18 @@ export function Navbar() {
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span className="sr-only min-[360px]:not-sr-only">{t("nav.giveShort")}</span>
           </Button>
+          {user && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative h-9 w-9"
+              aria-label={messagesLabel}
+              onClick={() => go("/chats")}
+            >
+              <MessageCircle className="h-5 w-5" aria-hidden="true" />
+              <CountBadge count={unreadChats} />
+            </Button>
+          )}
           {user && <NotificationBell />}
           <Button
             variant="ghost"
@@ -109,13 +166,22 @@ export function Navbar() {
       </div>
 
       {menuOpen && (
-        <div className="border-t border-border bg-background md:hidden">
+        <div className="border-t border-border bg-background lg:hidden">
           <div className="container flex flex-col gap-1 py-3">
             {user ? (
               <>
                 <Button variant="ghost" className="justify-start" onClick={() => go("/listings/new")}>
                   <PlusCircle className="mr-2 h-4 w-4" />
                   {t("nav.giveItem")}
+                </Button>
+                <Button variant="ghost" className="justify-start" onClick={() => go("/chats")}>
+                  <MessageCircle className="mr-2 h-4 w-4" />
+                  {t("nav.messages")}
+                  {unreadChats > 0 && (
+                    <span className="ml-auto rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-destructive-foreground">
+                      {unreadChats > 9 ? "9+" : unreadChats}
+                    </span>
+                  )}
                 </Button>
                 <Button variant="ghost" className="justify-start" onClick={() => go("/reservations")}>
                   <Inbox className="mr-2 h-4 w-4" />

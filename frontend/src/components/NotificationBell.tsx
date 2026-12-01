@@ -3,6 +3,7 @@ import { Bell } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
+import { CHATS_READ_EVENT } from "@/api/chat";
 import {
   fetchNotifications,
   fetchUnreadCount,
@@ -36,6 +37,12 @@ export function NotificationBell() {
     refreshCount();
     const timer = setInterval(refreshCount, POLL_INTERVAL_MS);
     return () => clearInterval(timer);
+  }, [refreshCount]);
+
+  // Opening a chat marks its message notifications read on the server.
+  useEffect(() => {
+    window.addEventListener(CHATS_READ_EVENT, refreshCount);
+    return () => window.removeEventListener(CHATS_READ_EVENT, refreshCount);
   }, [refreshCount]);
 
   useEffect(() => {

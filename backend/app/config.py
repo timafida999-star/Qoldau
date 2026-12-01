@@ -1,4 +1,4 @@
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings
 
 WEAK_SECRET_MARKERS = ("change-this", "change-me", "changeme", "placeholder", "your-secret")
@@ -16,6 +16,19 @@ class Settings(BaseSettings):
     # frontend and API are same-origin, so this can be empty; kept configurable
     # for the split-origin dev setup and any future needs.
     cors_origins: str = "http://localhost:5173"
+    # Outgoing email. Without SMTP_HOST messages are written to the log instead,
+    # which is how local development reads verification links.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    # Public address of the frontend for links in emails, e.g.
+    # https://qoldau-kz.duckdns.org or https://esg.kbtu.kz/qoldau
+    public_app_url: str = ""
+    # Off by default; turning it on requires SMTP_HOST (checked at startup).
+    email_verification_required: bool = False
+    email_verification_ttl_hours: int = 24
 
     class Config:
         env_file = ".env"
@@ -38,6 +51,15 @@ class Settings(BaseSettings):
         if any(marker in value.lower() for marker in WEAK_SECRET_MARKERS):
             raise ValueError("JWT_SECRET_KEY looks like a placeholder; generate a real random secret")
         return value
+
+    @model_validator(mode="after")
+    def require_working_email_setup(self) -> "Settings":
+        # Fail at startup instead of locking users out or mailing broken links.
+        if self.email_verification_required and not self.smtp_host:
+            raise ValueError("EMAIL_VERIFICATION_REQUIRED=true needs SMTP_HOST, otherwise nobody can verify an address")
+        if self.smtp_host and not self.public_app_url.strip():
+            raise ValueError("PUBLIC_APP_URL must be set when SMTP_HOST is set, otherwise email links are broken")
+        return self
 
 
 settings = Settings()

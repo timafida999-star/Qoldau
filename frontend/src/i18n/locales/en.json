@@ -13,7 +13,9 @@
     "login": "Log in",
     "signup": "Sign up",
     "menu": "Menu",
-    "giveShort": "Give"
+    "giveShort": "Give",
+    "messages": "Messages",
+    "messagesUnread": "Messages: {{count}} unread"
   },
   "errors": {
     "tooManyRequests": "Too many attempts. Please wait a minute and try again.",
@@ -78,7 +80,8 @@
     "radiusOption": "{{km}} km",
     "geoDenied": "Location access was denied. Allow it in the browser to use this filter.",
     "distanceAway": "~{{km}} km",
-    "findItem": "Find an item"
+    "giveHint": "Have something you no longer need?",
+    "giveLink": "Give it away"
   },
   "notifications": {
     "title": "Notifications",
@@ -184,8 +187,18 @@
     "reconnectNow": "Reconnect now",
     "forbidden": "You are not a participant of this chat.",
     "loadError": "Could not load the chat. Check your connection and try again.",
-    "backToReservations": "Back to reservations",
-    "send": "Send"
+    "send": "Send",
+    "backToChats": "Back to messages"
+  },
+  "chats": {
+    "title": "Messages",
+    "loadError": "Could not load your messages. Check your connection and try again.",
+    "emptyTitle": "No conversations yet",
+    "emptyHint": "A chat opens when the owner accepts a reservation request.",
+    "browse": "Browse items",
+    "youWrote": "You: {{text}}",
+    "noMessages": "No messages yet",
+    "unread": "Unread"
   },
   "exchange": {
     "notFound": "Exchange not found.",
@@ -316,5 +329,22 @@
     "invalidPhone": "Enter the full number: +7 and 10 digits.",
     "otherPhone": "Their phone:",
     "callAria": "Call {{phone}}"
+  },
+  "verify": {
+    "banner": "Please confirm your email {{email}}: we sent you a message with a link.",
+    "bannerRequired": "Confirm your email {{email}} to publish items and make reservations. The link is in the message we sent you.",
+    "resend": "Send the email again",
+    "sending": "Sending...",
+    "sent": "Email sent. Check your inbox and the spam folder.",
+    "tooMany": "Too many attempts. Please try again in an hour.",
+    "resendFailed": "Could not send the email. Please try again later.",
+    "requiredTitle": "Confirm your email",
+    "requiredForAction": "To publish items and make reservations, confirm your email. We sent a link to {{email}}.",
+    "pageTitle": "Email confirmation",
+    "verifying": "Checking the link...",
+    "success": "Your email is confirmed. You can now publish items and make reservations.",
+    "invalid": "This link is invalid or has expired.",
+    "invalidLoginHint": "Log in to get a new link.",
+    "goHome": "Go to the home page"
   }
 }

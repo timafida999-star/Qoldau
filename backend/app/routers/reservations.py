@@ -4,7 +4,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import get_current_user, get_verified_user
 from app.database.session import get_db
 from app.rate_limit import limiter
 from app.models.chat import Chat
@@ -45,7 +45,7 @@ def create_reservation(
     request: Request,
     listing_id: uuid.UUID,
     payload: Optional[ReservationCreate] = None,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_verified_user),
     db: Session = Depends(get_db),
 ):
     listing = db.query(Listing).filter(Listing.id == listing_id).first()

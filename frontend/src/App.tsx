@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 
 import { AdminRoute } from "@/components/AdminRoute";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
@@ -13,9 +14,11 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 // riding in one bundle for every visitor.
 const AdminPage = lazy(() => import("@/pages/Admin"));
 const ChatPage = lazy(() => import("@/pages/Chat"));
+const ChatsPage = lazy(() => import("@/pages/Chats"));
 const CreateListingPage = lazy(() => import("@/pages/CreateListing"));
 const EditListingPage = lazy(() => import("@/pages/EditListing"));
 const ExchangePage = lazy(() => import("@/pages/Exchange"));
+const VerifyEmailPage = lazy(() => import("@/pages/VerifyEmail"));
 const HomePage = lazy(() => import("@/pages/Home"));
 const LeaveReviewPage = lazy(() => import("@/pages/LeaveReview"));
 const ListingDetailPage = lazy(() => import("@/pages/ListingDetail"));
@@ -37,11 +40,12 @@ export default function App() {
   const { pathname } = useLocation();
   // The chat is a fixed-height screen; a footer below it would make the page
   // scroll and slide the messages under the sticky navbar.
-  const hideFooter = pathname.startsWith("/chats/");
+  const isChat = pathname.startsWith("/chats/");
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Navbar />
+      {!isChat && <EmailVerificationBanner />}
       <main className="flex-1">
         <ErrorBoundary>
           <Suspense fallback={<PageLoader />}>
@@ -49,6 +53,7 @@ export default function App() {
               <Route path="/" element={<HomePage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
+              <Route path="/verify-email" element={<VerifyEmailPage />} />
               <Route path="/listings/:listingId" element={<ListingDetailPage />} />
               <Route
                 path="/listings/new"
@@ -72,6 +77,14 @@ export default function App() {
                 element={
                   <ProtectedRoute>
                     <ReservationsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/chats"
+                element={
+                  <ProtectedRoute>
+                    <ChatsPage />
                   </ProtectedRoute>
                 }
               />
@@ -112,7 +125,7 @@ export default function App() {
           </Suspense>
         </ErrorBoundary>
       </main>
-      {!hideFooter && <Footer />}
+      {!isChat && <Footer />}
     </div>
   );
 }

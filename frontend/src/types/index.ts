@@ -8,6 +8,10 @@ export interface User {
   rating_avg: number;
   rating_count: number;
   is_admin: boolean;
+  email_verified: boolean;
+  /** Server setting: publishing and reserving need a verified email. */
+  email_verification_required: boolean;
+  email_delivery_enabled: boolean;
   created_at: string;
 }
 
@@ -145,6 +149,18 @@ export interface ChatInfo {
   other_participant: PublicUser;
   /** Present only while the reservation is accepted and the other side has a phone. */
   other_participant_phone?: string | null;
+  created_at: string;
+}
+
+export interface ChatSummary {
+  id: string;
+  listing_id: string;
+  listing_title: string;
+  listing_image_url: string | null;
+  other_participant: PublicUser;
+  last_message: ChatMessage | null;
+  unread_count: number;
+  has_unread: boolean;
   created_at: string;
 }
 

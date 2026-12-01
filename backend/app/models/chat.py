@@ -14,6 +14,9 @@ class Chat(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     reservation_id = Column(UUID(as_uuid=True), ForeignKey("reservations.id", ondelete="CASCADE"), unique=True, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+    # Time of the latest message each side has seen; null means nothing read yet.
+    owner_last_read_at = Column(DateTime(timezone=True), nullable=True)
+    requester_last_read_at = Column(DateTime(timezone=True), nullable=True)
 
     reservation = relationship("Reservation", back_populates="chat")
     messages = relationship("ChatMessage", back_populates="chat", cascade="all, delete-orphan", order_by="ChatMessage.created_at")
