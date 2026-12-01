@@ -12,7 +12,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ReportModal } from "@/components/ReportModal";
+import { VerifyEmailNotice } from "@/components/VerifyEmailNotice";
 import { useAuth } from "@/hooks/useAuth";
+import { mustVerifyEmail } from "@/hooks/useResendVerification";
 import { apiErrorMessage } from "@/lib/apiError";
 import type { Listing } from "@/types";
 import { STATUS_BADGE_VARIANT } from "@/utils/listingOptions";
@@ -162,7 +164,9 @@ export default function ListingDetailPage() {
                 </Button>
               </>
             ) : listing.status === "available" ? (
-              user ? (
+              mustVerifyEmail(user) ? (
+                <VerifyEmailNotice />
+              ) : user ? (
                 !requestFormOpen && (
                   <Button
                     size="lg"
@@ -173,7 +177,7 @@ export default function ListingDetailPage() {
                   </Button>
                 )
               ) : (
-                <Button size="lg" onClick={() => navigate("/login")}>
+                <Button size="lg" onClick={() => navigate("/login", { state: { from: { pathname: `/listings/${listing.id}` } } })}>
                   {t("listing.loginToReserve")}
                 </Button>
               )

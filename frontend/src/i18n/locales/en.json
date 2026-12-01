@@ -316,5 +316,22 @@
     "invalidPhone": "Enter the full number: +7 and 10 digits.",
     "otherPhone": "Their phone:",
     "callAria": "Call {{phone}}"
+  },
+  "verify": {
+    "banner": "Please confirm your email {{email}}: we sent you a message with a link.",
+    "bannerRequired": "Confirm your email {{email}} to publish items and make reservations. The link is in the message we sent you.",
+    "resend": "Send the email again",
+    "sending": "Sending...",
+    "sent": "Email sent. Check your inbox and the spam folder.",
+    "tooMany": "Too many attempts. Please try again in an hour.",
+    "resendFailed": "Could not send the email. Please try again later.",
+    "requiredTitle": "Confirm your email",
+    "requiredForAction": "To publish items and make reservations, confirm your email. We sent a link to {{email}}.",
+    "pageTitle": "Email confirmation",
+    "verifying": "Checking the link...",
+    "success": "Your email is confirmed. You can now publish items and make reservations.",
+    "invalid": "This link is invalid or has expired.",
+    "invalidLoginHint": "Log in to get a new link.",
+    "goHome": "Go to the home page"
   }
 }
